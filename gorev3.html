@@ -90,96 +90,87 @@
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
     <script>
-    // Galeride gösterilecek görseller (picsum.photos)
-    // seed: aynı link her yenilemede aynı görseli verir (tutarlı)
-    function buildImageList() {
-      const seeds = [
-        "forest", "city", "ocean", "mountain", "night", "coffee",
-        "architecture", "street", "sunset", "winter", "travel", "design"
-      ];
+        // Rastgele seed üret (her tıkta yeni görsel gelsin)
+        function randomSeed(len = 10) {
+            const chars = "abcdefghijklmnopqrstuvwxyz0123456789";
+            let s = "";
+            for (let i = 0; i < len; i++) s += chars[Math.floor(Math.random() * chars.length)];
+            return s;
+        }
 
-      // Grid küçük görsel: 600x400
-      // Modal büyük görsel: 1400x900
-      return seeds.map((seed, i) => ({
-        id: i + 1,
-        title: `Fotoğraf ${i + 1}`,
-        thumb: `https://picsum.photos/seed/${seed}/600/400`,
-        full: `https://picsum.photos/seed/${seed}/1400/900`,
-        desc: `Kaynak: picsum.photos (seed: ${seed})`
-      }));
-    }
+        // İstersen adet belirle (12 görsel)
+        function buildImageList(count = 12) {
+            return Array.from({ length: count }, (_, i) => {
+                const seed = randomSeed(12);           // HER SEFERİNDE YENİ
+                const bust = Date.now() + "-" + i;     // cache ihtimaline karşı (opsiyonel ama iyi)
 
-    let images = buildImageList();
+                return {
+                    id: i + 1,
+                    title: `Fotoğraf ${i + 1}`,
+                    thumb: `https://picsum.photos/seed/${seed}/600/400?cb=${bust}`,
+                    full: `https://picsum.photos/seed/${seed}/1400/900?cb=${bust}`,
+                    desc: `Kaynak: picsum.photos (seed: ${seed})`
+                };
+            });
+        }
 
-    const galleryEl = document.getElementById("gallery");
-    const modalEl = document.getElementById("imageModal");
-    const modal = new bootstrap.Modal(modalEl);
+        let images = buildImageList();
 
-    const modalTitle = document.getElementById("modalTitle");
-    const modalImage = document.getElementById("modalImage");
-    const modalDesc  = document.getElementById("modalDesc");
+        const galleryEl = document.getElementById("gallery");
+        const modalEl = document.getElementById("imageModal");
+        const modal = new bootstrap.Modal(modalEl);
 
-    function renderGallery(list) {
-      galleryEl.innerHTML = "";
+        const modalTitle = document.getElementById("modalTitle");
+        const modalImage = document.getElementById("modalImage");
+        const modalDesc = document.getElementById("modalDesc");
 
-      list.forEach((img) => {
-        const col = document.createElement("div");
-        col.className = "col-6 col-md-4 col-lg-3";
+        function renderGallery(list) {
+            galleryEl.innerHTML = "";
 
-        // Kart
-        col.innerHTML = `
-          <div class="card-like">
-            <img
-              class="gallery-img"
-              src="${img.thumb}"
-              alt="${img.title}"
-              loading="lazy"
-              data-full="${img.full}"
-              data-title="${img.title}"
-              data-desc="${img.desc}"
-            />
-          </div>
-        `;
+            list.forEach((img) => {
+                const col = document.createElement("div");
+                col.className = "col-6 col-md-4 col-lg-3";
 
-        galleryEl.appendChild(col);
-      });
-    }
+                col.innerHTML = `
+            <div class="card-like">
+              <img
+                class="gallery-img"
+                src="${img.thumb}"
+                alt="${img.title}"
+                loading="lazy"
+                data-full="${img.full}"
+                data-title="${img.title}"
+                data-desc="${img.desc}"
+              />
+            </div>
+          `;
 
-    // Event Delegation: Galeriye tek listener yeter
-    galleryEl.addEventListener("click", (e) => {
-      const target = e.target;
-      if (!target.classList.contains("gallery-img")) return;
+                galleryEl.appendChild(col);
+            });
+        }
 
-      const fullSrc = target.getAttribute("data-full");
-      const title   = target.getAttribute("data-title");
-      const desc    = target.getAttribute("data-desc");
+        galleryEl.addEventListener("click", (e) => {
+            const target = e.target;
+            if (!target.classList.contains("gallery-img")) return;
 
-      modalTitle.textContent = title;
-      modalDesc.textContent = desc;
+            modalTitle.textContent = target.getAttribute("data-title");
+            modalDesc.textContent = target.getAttribute("data-desc");
+            modalImage.src = target.getAttribute("data-full");
 
-      // Büyük görseli yükle
-      modalImage.src = fullSrc;
+            modal.show();
+        });
 
-      modal.show();
-    });
+        modalEl.addEventListener("hidden.bs.modal", () => {
+            modalImage.src = "";
+        });
 
-    // Modal kapanınca büyük görsel src temizle (hafıza/performans için)
-    modalEl.addEventListener("hidden.bs.modal", () => {
-      modalImage.src = "";
-    });
+        // "Yeni Görseller Getir" artık gerçekten yeni liste üretir
+        document.getElementById("shuffleBtn").addEventListener("click", () => {
+            images = buildImageList(12);   // yeni seed'lerle yepyeni görseller
+            renderGallery(images);
+        });
 
-    // "Yeni Görseller Getir" butonu: seed listesini karıştırır
-    document.getElementById("shuffleBtn").addEventListener("click", () => {
-      images = images
-        .map(v => ({ v, sort: Math.random() }))
-        .sort((a, b) => a.sort - b.sort)
-        .map(({ v }) => v);
-
-      renderGallery(images);
-    });
-
-    // İlk render
-    renderGallery(images);
+        renderGallery(images);
     </script>
 </body>
 </html>
